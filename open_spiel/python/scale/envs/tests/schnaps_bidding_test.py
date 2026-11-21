@@ -181,6 +181,50 @@ def test_pass_and_fleck_against_a_call(env):
   assert int(greedy.choose(ctx, None)[0]) == G.FLECK_ACTION
 
 
+def test_no_schnapser_over_the_other_partnerships_normal_game(env):
+  step, info_state, legal_mask, _ = _jitted(env)
+  s, _ = _to_bidding(env, 5)
+  key = jax.random.key(0)
+  schnapser = bidding.call_action(G.SCHNAPSER)
+  allowed = {}
+  for seat in range(4):  # everyone passes; the Normal game is seat 0's
+    assert int(s.current_player) == seat
+    legal = jnp.asarray(legal_mask(s))[None]
+    assert bool(legal[0, schnapser])
+    got = bidding.allowed_bids(_batch(info_state(s, seat)), legal)
+    # Only the Schnapser (and the Bauern, without the trump As) can go.
+    ruled = np.isin(
+        np.arange(bidding.NUM_ACTIONS),
+        [schnapser, bidding.call_action(G.BAUERN)],
+    )
+    np.testing.assert_array_equal(
+        np.asarray(got[0]) | ruled, np.asarray(legal[0]) | ruled
+    )
+    allowed[seat] = bool(got[0, schnapser])
+    s = step(s, jnp.int32(G.PASS_ACTION), key)
+  assert allowed == {0: True, 1: False, 2: True, 3: False}
+
+
+def test_no_bauern_without_the_trump_as(env):
+  _, info = _first_bid(env)
+  trump = int(info["trump"][0])
+  trump_as = trump * G.NUM_RANKS + G.NUM_RANKS - 1
+  bauern = bidding.call_action(G.BAUERN)
+  legal = _legal(G.PASS_ACTION, 34, 35, bauern)
+  for has_as in (True, False):
+    hand = np.asarray(info["hand"]).copy()
+    hand[0, trump_as] = has_as
+    held = dict(info, hand=jnp.asarray(hand))
+    allowed = bidding.allowed_bids(held, legal)
+    assert bool(allowed[0, bauern]) == has_as
+    assert bool(allowed[0, G.PASS_ACTION]) and bool(allowed[0, 35])
+    # Even a Bauern valued at +12 is not called without the As.
+    est = bidding.estimate(held, allowed, _const_value_fn([0, 0, 0, 12.0]))
+    for name in ("greedy", "set_aware"):
+      bid = int(bidding.make_rule(name).choose(_ctx(held, allowed, est), None)[0])
+      assert (bid == bauern) == has_as, (name, has_as)
+
+
 class _NeedRule:
   """A test rule that reads the set context: calls only when far behind."""
 
@@ -267,6 +311,59 @@ def test_set_aware_does_not_fleck_close_to_the_end(env):
   assert _set_aware(_with_need(info, 3, 20), legal, 8.0) == G.PASS_ACTION
   rule = bidding.make_rule("set_aware", {"fleck_sure": 0.9})
   assert rule.kwargs()["fleck_sure"] == 0.9
+
+
+def test_the_set_win_table():
+  w = bidding.set_win_table()
+  inner = w[1:, 1:]
+  # Either pair wins the set: W[a, b] + W[b, a] = 1.
+  np.testing.assert_allclose(inner + inner.T, 1.0, atol=1e-9)
+  assert np.all(np.diff(inner, axis=0) <= 1e-12)  # needing more is worse
+  assert np.all(np.diff(inner, axis=1) >= -1e-12)  # them needing more helps
+  assert w[0, 5] == 1.0 and w[5, 0] == 0.0 and np.isclose(w[1, 1], 0.5)
+  assert w[3, 25] > 0.9 and w[25, 3] < 0.1
+
+
+def _bauern_or_pass(env, q, our, their, value="win"):
+  """The first bidder's choice between pass and a Bauern it makes with q."""
+  _, info = _first_bid(env)
+  seat = int(info["seat"][0])
+  need = np.zeros((1, 2), np.int32)
+  need[0, seat % 2], need[0, 1 - seat % 2] = our, their
+  info = dict(info, set_need=jnp.asarray(need))
+  bauern = bidding.call_action(G.BAUERN)
+  legal = _legal(G.PASS_ACTION, bauern)
+  # Normal game 0, Bauern 12 * (2q - 1) for the bidder.
+  est = bidding.estimate(
+      info, legal, _const_value_fn([0.0, 0.0, 0.0, 12.0 * (2 * q - 1)])
+  )
+  rule = bidding.make_rule("set_aware", {"value": value})
+  ctx = _ctx(info, legal, est)
+  return rule, ctx, int(rule.choose(ctx, None)[0]) == bauern
+
+
+def test_set_aware_values_bids_by_the_chance_of_winning_the_set(env):
+  w = bidding.set_win_table()
+  ks, shares = bidding._normal_shares(bidding.DEAL_POINTS)  # pylint: disable=protected-access
+  bauern = bidding.call_action(G.BAUERN)
+  for q, our, their in [(0.25, 25, 3), (0.25, 15, 15), (0.5, 20, 6), (0.9, 31, 31)]:
+    rule, ctx, called = _bauern_or_pass(env, q, our, their)
+    got = np.asarray(rule.win_value(ctx)[0])
+    want_bauern = q * w[max(our - 12, 0), their] + (1 - q) * w[our, max(their - 12, 0)]
+    want_pass = sum(
+        m * 0.5 * (w[max(our - k, 0), their] + w[our, max(their - k, 0)])
+        for k, m in zip(ks, shares)
+    )
+    assert np.isclose(got[bauern], want_bauern, atol=1e-6), (q, our, their)
+    assert np.isclose(got[G.PASS_ACTION], want_pass, atol=1e-6), (q, our, their)
+    assert called == (want_bauern > want_pass), (q, our, their)
+  # A 25% Bauern from far behind: the old points rule calls it (a loss costs
+  # only the 3 points they need), and so does no sound rule at an even score.
+  assert _bauern_or_pass(env, 0.25, 25, 3, "points")[2]
+  assert not _bauern_or_pass(env, 0.25, 15, 15)[2]
+  assert _bauern_or_pass(env, 0.9, 31, 31)[2]
+  with pytest.raises(ValueError):
+    bidding.make_rule("set_aware", {"value": "chips"})
 
 
 if __name__ == "__main__":
