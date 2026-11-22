@@ -366,5 +366,57 @@ def test_set_aware_values_bids_by_the_chance_of_winning_the_set(env):
     bidding.make_rule("set_aware", {"value": "chips"})
 
 
+def _int_key(masks):
+  return ((masks[0] * 32 + masks[1]) * 32 + masks[2]) * 32 + masks[3]
+
+
+def test_hand_keys_match_the_forced_class_keys():
+  from open_spiel.python.scale.envs import schnaps_forced  # pylint: disable=g-import-not-at-top
+  rng = np.random.default_rng(0)
+  for _ in range(200):
+    cards = rng.choice(G.NUM_CARDS, 5, replace=False)
+    trump = int(rng.integers(G.NUM_SUITS))
+    hand = np.zeros((1, G.NUM_CARDS), bool)
+    hand[0, cards] = True
+    masks = [sum(1 << (c % 5) for c in cards if c // 5 == s) for s in range(4)]
+    info = {"hand": jnp.asarray(hand), "trump": jnp.asarray([trump], jnp.int32)}
+    marked, plain = bidding.hand_keys(info)
+    assert int(marked[0]) == _int_key(schnaps_forced.class_key(masks, trump, True))
+    assert int(plain[0]) == _int_key(schnaps_forced.class_key(masks, trump, False))
+
+
+def test_the_played_table_loads():
+  table = bidding.load_played_table()
+  assert table is not None, "envs/schnaps_played_table.json is missing"
+  for g in bidding.PLAYED_GAMES:
+    keys, n, wins = table.games[g]
+    assert keys.size > 0 and np.all(np.diff(keys) > 0) and np.all(wins <= n)
+
+
+@pytest.mark.parametrize("n,wins", [(0, 0), (16, 16), (48, 0)])
+def test_bauern_and_normal_move_toward_the_played_rate(env, n, wins):
+  s, _ = _to_bidding(env, 11)
+  seat = int(env.actor(s))
+  info = _batch(env.info_state(s, seat))
+  legal = jnp.asarray(env.legal_mask(s))[None]
+  marked, _ = bidding.hand_keys(info)
+  key = int(marked[0]) * 4 + seat
+  table = bidding.PlayedTable({
+      "bauern": {"keys": [key], "n": [n], "wins": [wins]},
+      "normal": {"keys": [key], "n": [n], "wins": [wins]},
+  })
+  vf = _const_value_fn([0.0, 0.0, 0.0, 0.0])  # p_net = 0.5 everywhere
+  base = bidding.estimate(info, legal, vf)
+  est = bidding.estimate(info, legal, vf, table, prior=16.0)
+  p = (wins + 8.0) / (n + 16.0)
+  bauern = bidding.call_action(G.BAUERN)
+  assert float(est.value[0, bauern]) == pytest.approx(
+      G.CONTRACT_POINTS[G.BAUERN] * (2 * p - 1), abs=1e-5)
+  assert float(est.value[0, bidding.PASS]) == pytest.approx(
+      bidding.NORMAL_MEAN * (2 * p - 1), abs=1e-5)
+  lomt = bidding.call_action(G.LOMT)
+  assert float(est.value[0, lomt]) == pytest.approx(float(base.value[0, lomt]))
+
+
 if __name__ == "__main__":
   sys.exit(pytest.main([__file__, "-p", "no:cacheprovider"]))
