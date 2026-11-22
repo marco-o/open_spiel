@@ -29,7 +29,10 @@ value head for every contract.
   * learner: the full recipe's (as step 4), the schedules continued from
     update INIT_STEP, plus the aux targets.
   * rollout and keeps: step 1's (4,096 tables x 84 plies, a keep every 100).
-  * in-run evals: vs_uniform and Elena on the mixed deals, every 100.
+  * in-run evals: vs_uniform, Elena on the mixed deals and Elena on each
+    scenario alone (Normal, Schnapser, Lomt, Bauern), and the Normal game
+    head to head against the warm start (step 4's Normal network, as in the
+    site's Large player), every 100.
 
 The warm start needs the learner's spec, so
 examples/schnaps_mixed_init.py writes the source's params under this
@@ -56,8 +59,11 @@ from open_spiel.python.scale.configs import schnaps_normal_heads_gpu as heads
 from open_spiel.python.scale.configs import (
     schnaps_move_transformer_self_play as full,
 )
+from open_spiel.python.scale.core import types
 from open_spiel.python.scale.encoders import schnaps_card_planes as planes
 from open_spiel.python.scale.envs import schnaps
+from open_spiel.python.scale.envs import schnaps_elena as elena
+from open_spiel.python.scale.eval import match
 from open_spiel.python.scale.league import config_common as common
 from open_spiel.python.scale.league import refs
 from open_spiel.python.scale.league import runner
@@ -73,6 +79,9 @@ KEEP_EVERY = step1.KEEP_EVERY
 EVAL_EVERY = step1.EVAL_EVERY
 #: The mixed env's Elena eval (envs.schnaps_elena MIXED_EVAL_NAME).
 ELENA_EVAL = "schnaps_mixed.elena"
+SCENARIO_ELENA_EVALS = tuple(
+    f"schnaps_mixed.elena_{s}" for s in ("normal", "schnapser", "lomt", "bauern")
+)
 #: The step-4 network the run starts from.
 SRC_DIR = os.path.expanduser("~/schnaps_normal_big_gpu")
 INIT_STEP = 1000
@@ -159,15 +168,97 @@ def learner(num_updates: int = NUM_UPDATES) -> pg.PGConfig:
   )
 
 
+@dataclasses.dataclass(frozen=True)
+class ScenarioRef:
+  """A fixed network to play head to head on one scenario of the mixed env.
+
+  Attributes:
+    label: the metric key's suffix (eval/h2h_<label>/...).
+    artifact: the network's artifact id "<dir>@<step>", saved for ENV.
+    scenario: a name in envs.schnaps_mixed.SCENARIOS.
+  """
+
+  label: str
+  artifact: str
+  scenario: str = "normal"
+
+
+def _build_h2h(ev: runner.InLoopEval, env, mesh=None, cache_dir=None):
+  """The H2H_EVAL Evaluator: ev.reference's network on its scenario.
+
+  Args:
+    ev: the InLoopEval (reference: a ScenarioRef).
+    env: the run's SchnapsMixedEnv.
+    mesh: the device mesh.
+    cache_dir: unused (the artifact is read where it is).
+
+  Returns:
+    The match.Evaluator.
+  """
+  del cache_dir
+  ref = ev.reference
+  one = elena.mixed_scenario_env(env, ref.scenario)
+  policy, params = refs.PolicyRef(artifact=ref.artifact).build()
+  ent = match.Entrant(ref.label, policy, params, types.ARGMAX)
+  return match.Evaluator(
+      one,
+      match.EvaluatorConfig(name=ev.key, reference=lambda: ent, max_rows=1024),
+      mesh=mesh,
+  )
+
+
+#: Head to head against a fixed network on one scenario (ScenarioRef).
+H2H_EVAL = "schnaps_mixed.h2h"
+runner.register_reference_eval(H2H_EVAL, ENV, ScenarioRef, _build_h2h)
+
+
+def h2h_reference() -> ScenarioRef:
+  """The Normal game against the warm start, i.e. step 4's Normal network.
+
+  The warm start is ~/schnaps_normal_big_gpu@1000 (the Normal network of the
+  site's Large player) with a fresh final-score head, which plays no part in
+  the moves. So h2h_step4_normal > 0 means the one network plays the Normal
+  game better than Large's Normal network; < 0 that sharing it with the
+  contracts costs Normal play. It needs nothing on the pod beyond the warm
+  start.
+
+  Returns:
+    The ScenarioRef.
+  """
+  return ScenarioRef("step4_normal", init_artifact(), "normal")
+
+
 def evals() -> tuple[runner.InLoopEval, ...]:
-  """vs_uniform and Elena on the mixed deals, every EVAL_EVERY updates."""
-  return full.evals(every=EVAL_EVERY, deals=step1.UNIFORM_DEALS) + (
-      runner.InLoopEval(
-          ELENA_EVAL,
-          every=EVAL_EVERY,
-          deals=step1.ELENA_DEALS,
-          seed=cpu.ELENA_SEED,
-      ),
+  """vs_uniform, Elena on the mixed deals and on each scenario alone, h2h.
+
+  Every EVAL_EVERY updates. The per-scenario evals (Normal, Schnapser, Lomt,
+  Bauern; envs.schnaps_elena MIXED_SCENARIO_EVAL_NAMES) show one contract
+  getting worse while the run goes on; the head to head against step 4's
+  Normal network (h2h_reference) is the sharper Normal check.
+
+  Returns:
+    The in-loop evals.
+  """
+  return (
+      full.evals(every=EVAL_EVERY, deals=step1.UNIFORM_DEALS)
+      + tuple(
+          runner.InLoopEval(
+              name,
+              every=EVAL_EVERY,
+              deals=step1.ELENA_DEALS,
+              seed=cpu.ELENA_SEED,
+          )
+          for name in (ELENA_EVAL, *SCENARIO_ELENA_EVALS)
+      )
+      + (
+          runner.InLoopEval(
+              H2H_EVAL,
+              every=EVAL_EVERY,
+              deals=step1.ELENA_DEALS,
+              seed=cpu.ELENA_SEED,
+              reference=h2h_reference(),
+          ),
+      )
   )
 
 

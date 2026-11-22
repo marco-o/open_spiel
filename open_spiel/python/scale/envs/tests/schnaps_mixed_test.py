@@ -190,6 +190,34 @@ def test_elena_plays_the_mixed_deals(env):
   assert res.mean.mean > 0  # Elena beats random play
 
 
+def test_the_scenario_evals_deal_only_their_scenario(env):
+  assert list(elena.MIXED_SCENARIO_EVAL_NAMES) == list(sm.SCENARIOS)
+  for i, name in enumerate(sm.SCENARIOS):
+    one = elena.mixed_scenario_env(env, name)
+    assert one.hands_sha == env.hands_sha
+    assert one.declared_rules_sha != env.declared_rules_sha
+    s = _deal(one, 64, seed=10 + i)
+    assert (np.asarray(s.scenario) == i).all(), name
+  with pytest.raises(ValueError, match="scenario"):
+    elena.mixed_scenario_env(env, "jodler")
+  with pytest.raises(TypeError):
+    elena.mixed_scenario_env(env_registry.make("schnaps_normal"), "normal")
+
+
+def test_elena_plays_one_scenario_from_the_registry(env):
+  from open_spiel.python.scale.eval import registry as eval_registry  # pylint: disable=g-import-not-at-top
+
+  ev = eval_registry.build(elena.MIXED_SCENARIO_EVAL_NAMES["bauern"], env)
+  unif = match.Entrant(
+      "uniform",
+      uniform.UniformPolicy(env.name, int(env.num_actions), int(env.num_players)),
+      {},
+      types.SAMPLE,
+  )
+  res = ev.head_to_head(elena.entrant(), unif, 16, jax.random.key(1))
+  assert res.mean.mean > 0  # Elena beats random play in a Bauern too
+
+
 def test_a_bad_mix_is_refused():
   w, _ = sm.load_weights()
   with pytest.raises(ValueError, match="mix"):

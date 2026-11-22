@@ -36,9 +36,11 @@ from open_spiel.python.scale.configs import schnaps_normal_gpu as step1
 from open_spiel.python.scale.core import types
 from open_spiel.python.scale.core import x64
 from open_spiel.python.scale.envs import registry as env_registry
+from open_spiel.python.scale.eval import match
 from open_spiel.python.scale.examples import schnaps_mixed_init as init_lib
 from open_spiel.python.scale.league import config_common as common
 from open_spiel.python.scale.league import refs
+from open_spiel.python.scale.league import runner
 
 # pylint: enable=g-import-not-at-top,wrong-import-position
 
@@ -71,7 +73,20 @@ def test_only_the_env_the_score_head_and_the_start_differ_from_step4():
   assert lrn.aux[1].score_min == -12
   assert [e.name for e in cfg.evals()] == [
       e.name for e in step1.evals()[:-1]
-  ] + ["schnaps_mixed.elena"]
+  ] + [
+      "schnaps_mixed.elena",
+      "schnaps_mixed.elena_normal",
+      "schnaps_mixed.elena_schnapser",
+      "schnaps_mixed.elena_lomt",
+      "schnaps_mixed.elena_bauern",
+      "schnaps_mixed.h2h",
+  ]
+  h2h = cfg.evals()[-1]
+  assert h2h.key == "h2h_step4_normal"
+  assert h2h.reference == mixed.ScenarioRef(
+      "step4_normal", mixed.init_artifact(), "normal"
+  )
+  assert len({e.key for e in cfg.evals()}) == len(cfg.evals())
   assert cfg.learner.init == refs.PolicyRef(artifact=mixed.init_artifact())
 
 
@@ -117,6 +132,24 @@ def test_the_warm_start_keeps_everything_but_the_score_head(tmp_path):
       assert np.array_equal(np.asarray(v), np.asarray(got[k])), k
   # A second call leaves the target alone.
   assert init_lib.init(src_dir, 7, dst) == dst
+
+
+def test_the_h2h_eval_plays_the_warm_start_on_normal_deals(tmp_path):
+  src_dir, _ = _write_source(tmp_path)
+  dst = f"{tmp_path / 'init'}@7"
+  init_lib.init(src_dir, 7, dst)
+  ref = mixed.ScenarioRef("step4_normal", dst, "normal")
+  ev = runner.InLoopEval(mixed.H2H_EVAL, every=1, deals=2, reference=ref)
+  env = env_registry.make(mixed.ENV)
+  evaluator = runner.build_eval(ev, env)
+  assert evaluator.env.mix == (1.0, 0.0, 0.0, 0.0)
+  dst_dir, _ = dst.rsplit("@", 1)
+  art = artifact.load_artifact(dst_dir, 7)
+  subject = match.Entrant("learner", art.policy, art.params, types.ARGMAX)
+  res = evaluator.vs_reference(subject, 2, jax.random.key(0))
+  assert np.isfinite(float(res.mean.mean))
+  # The same network on duplicate deals: the pairs cancel.
+  assert abs(float(res.mean.mean)) < 1e-6, res.mean
 
 
 if __name__ == "__main__":

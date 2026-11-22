@@ -482,3 +482,68 @@ for _forced_name in FORCED_EVAL_NAMES.values():
 #: forced deals in its mix, the same duplicate deals.
 MIXED_EVAL_NAME = "schnaps_mixed.elena"
 eval_registry.register(MIXED_EVAL_NAME, forced_evaluator(MIXED_EVAL_NAME))
+
+#: The Elena evaluations on one scenario of the mixed env, by scenario
+#: (envs.schnaps_mixed SCENARIOS): a run on schnaps_mixed can only declare
+#: evals defined on schnaps_mixed, so these play a copy of the run's env with
+#: a one-hot mix, and one contract getting worse shows in the run.
+MIXED_SCENARIO_EVAL_NAMES = {
+    s: f"schnaps_mixed.elena_{s}"
+    for s in ("normal", "schnapser", "lomt", "bauern")
+}
+
+
+def mixed_scenario_env(env, scenario: str):
+  """A copy of the mixed env `env` that deals only `scenario`.
+
+  Args:
+    env: the run's SchnapsMixedEnv.
+    scenario: a name in schnaps_mixed.SCENARIOS.
+
+  Returns:
+    The SchnapsMixedEnv with a one-hot mix and env's hands file.
+
+  Raises:
+    TypeError: env is not a SchnapsMixedEnv.
+    ValueError: an unknown scenario, or env's hands file is not the default.
+  """
+  from open_spiel.python.scale.envs import schnaps_mixed  # pylint: disable=g-import-not-at-top
+
+  if not isinstance(env, schnaps_mixed.SchnapsMixedEnv):
+    raise TypeError(
+        f"a mixed-scenario eval plays a SchnapsMixedEnv, got "
+        f"{type(env).__name__}"
+    )
+  if scenario not in schnaps_mixed.SCENARIOS:
+    raise ValueError(f"unknown scenario {scenario!r}")
+  mix = tuple(float(s == scenario) for s in schnaps_mixed.SCENARIOS)
+  one = schnaps_mixed.SchnapsMixedEnv(mix=mix)
+  if one.hands_sha != env.hands_sha:
+    raise ValueError(
+        "the mixed-scenario evals use the default hands file; the run's env "
+        f"has hands sha {env.hands_sha}, the default {one.hands_sha}"
+    )
+  return one
+
+
+def mixed_scenario_evaluator(scenario: str):
+  """The Elena evaluation constructor on one scenario of the mixed env.
+
+  Args:
+    scenario: a key of MIXED_SCENARIO_EVAL_NAMES.
+
+  Returns:
+    fn(env, mesh=None) -> Evaluator, env the run's SchnapsMixedEnv.
+  """
+  name = MIXED_SCENARIO_EVAL_NAMES[scenario]
+
+  def make(env, mesh=None) -> match.Evaluator:
+    return evaluator(mixed_scenario_env(env, scenario), mesh, name=name)
+
+  return make
+
+
+for _scenario in MIXED_SCENARIO_EVAL_NAMES:
+  eval_registry.register(
+      MIXED_SCENARIO_EVAL_NAMES[_scenario], mixed_scenario_evaluator(_scenario)
+  )

@@ -1362,7 +1362,15 @@ BUILTIN = (
         "schnaps_mixed",
         f"{_ENVS}.schnaps_mixed:SchnapsMixedEnv",
         extras=(f"{_ENVS}.schnaps_elena",),
-        reference_evals=("schnaps_mixed.elena",),
+        # The mix, then each scenario alone (envs.schnaps_elena
+        # MIXED_SCENARIO_EVAL_NAMES).
+        reference_evals=(
+            "schnaps_mixed.elena",
+            "schnaps_mixed.elena_normal",
+            "schnaps_mixed.elena_schnapser",
+            "schnaps_mixed.elena_lomt",
+            "schnaps_mixed.elena_bauern",
+        ),
     ),
     # N-player test games, self-contained JAX (no game package); not served.
     # Kuhn poker with `players` seats (OpenSpiel's kuhn_poker(players=N)),
