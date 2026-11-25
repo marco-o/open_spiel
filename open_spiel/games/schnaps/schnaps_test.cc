@@ -96,6 +96,23 @@ void SchnapserLostOnTheFirstDefenderTrickTest() {
   SPIEL_CHECK_EQ(returns[1], -6.0);
 }
 
+// A player who passed may fleck a later call but not overcall it.
+void NoCallAfterPassTest() {
+  std::unique_ptr<State> state = DealSortedHands();
+  state->ApplyAction(kPassAction);                        // P0 passes
+  state->ApplyAction(kFirstCallAction + kSchnapser - 1);  // P1 Schnapser
+  state->ApplyAction(kPassAction);                        // P2
+  state->ApplyAction(kPassAction);                        // P3
+  SPIEL_CHECK_EQ(state->CurrentPlayer(), 0);
+  const std::vector<Action> want = {kPassAction, kFleckAction};
+  SPIEL_CHECK_EQ(state->LegalActions(), want);
+  state->ApplyAction(kFleckAction);  // P0 flecks
+  // P1 has not passed: it may still call higher (or fleck back).
+  const std::vector<Action> p1 = state->LegalActions();
+  SPIEL_CHECK_TRUE(std::find(p1.begin(), p1.end(),
+                             kFirstCallAction + kLomt - 1) != p1.end());
+}
+
 }  // namespace
 }  // namespace schnaps
 }  // namespace open_spiel
@@ -105,4 +122,5 @@ int main(int argc, char** argv) {
   open_spiel::schnaps::HermortTest();
   open_spiel::schnaps::NormalGameAndFollowTest();
   open_spiel::schnaps::SchnapserLostOnTheFirstDefenderTrickTest();
+  open_spiel::schnaps::NoCallAfterPassTest();
 }

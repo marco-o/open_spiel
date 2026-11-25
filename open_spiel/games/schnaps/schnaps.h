@@ -27,7 +27,8 @@
 //   3. Chance deals the remaining 17 cards (2 to the Caller, 5 to the others).
 //      (Cutting / knocking only changes the physical dealing order, not the
 //      distribution, so it is not modelled.)
-//   4. Bidding: pass / fleck / call a higher contract.
+//   4. Bidding: pass / fleck / call a higher contract. A player who has
+//      passed may not call later (only fleck or pass again).
 //   5. Play of up to 5 tricks.
 //
 // Parameters:
@@ -183,6 +184,7 @@ class SchnapsState : public State {
   int flecks_ = 0;
   int passes_in_row_ = 0;
   bool any_action_ = false;  // any call/fleck since start of bidding
+  std::array<bool, kNumPlayers> passed_{};  // passed once: no more calls
 
   // Play state.
   Player leader_ = 0;

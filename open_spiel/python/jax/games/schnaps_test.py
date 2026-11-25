@@ -154,6 +154,20 @@ class SchnapsTest(absltest.TestCase):
     )
     np.testing.assert_array_equal(game.returns(state), [96, -96, 96, -96])
 
+  def test_no_call_after_a_pass(self):
+    game = schnaps.Schnaps()
+    pas, fleck = schnaps.PASS_ACTION, schnaps.FLECK_ACTION
+    schnapser = schnaps.FIRST_CALL_ACTION + schnaps.SCHNAPSER - 1
+    lomt = schnaps.FIRST_CALL_ACTION + schnaps.LOMT - 1
+    # Seat 0 passes, seat 1 calls Schnapser, seats 2 and 3 pass: seat 0 may
+    # fleck or pass, but not call Lomt.
+    state = _play(game, _sorted_deal(0) + [pas, schnapser, pas, pas])
+    mask = np.asarray(game.legal_actions_mask(state))
+    self.assertEqual(list(np.flatnonzero(mask)), [pas, fleck])
+    # After seat 0's fleck, seat 1 (no pass yet) may still call higher.
+    state = _play(game, _sorted_deal(0) + [pas, schnapser, pas, pas, fleck])
+    self.assertTrue(np.asarray(game.legal_actions_mask(state))[lomt])
+
   def test_declaring_40_counts_after_a_trick(self):
     game = schnaps.Schnaps()
     passes = [schnaps.PASS_ACTION] * 4

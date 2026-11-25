@@ -32,7 +32,8 @@ Caller, who chooses trump; then two more to seat 0 and five each to seats 1,
 most ``max_flecks`` times per contract, only against the other partnership's
 last call or fleck; the Normal game counts as seat 0's) or calls a higher
 contract (Jodler needs a whole non-trump suit, Hermort the whole trump
-suit). A call resets the flecks. Bidding ends after three passes following
+suit), unless it has passed before: then it may only fleck or pass. A call
+resets the flecks. Bidding ends after three passes following
 the last call or fleck, or four passes with none. (With ``normal_only``, the
 second OpenSpiel parameter, pass is the only bid, so every deal is a Normal
 game.) Jodler and Hermort win at once; otherwise seat 0 leads (the declarer in
@@ -769,9 +770,15 @@ class Schnaps(game_lib.Game, interop.PyspielInterop):
     suits = jnp.arange(NUM_SUITS)
     jodler = jnp.any(whole & (suits != trump))
     hermort = jnp.any(whole & (suits == trump))
+    # Bid i was made by seat i % 4 (bidding starts at seat 0, goes round).
+    slots = jnp.arange(self.max_bids)
+    passed = jnp.any(
+        (slots < s.n_bids) & (slots % NUM_PLAYERS == p) & (s.bids == 0)
+    )
     called = acts - FIRST_CALL_ACTION + 1
     call = (
-        (acts >= FIRST_CALL_ACTION)
+        ~passed
+        & (acts >= FIRST_CALL_ACTION)
         & (called > s.contract)
         & ((called != JODLER) | jodler)
         & ((called != HERMORT) | hermort)

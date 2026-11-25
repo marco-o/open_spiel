@@ -208,7 +208,9 @@ std::vector<Action> SchnapsState::BiddingActions() const {
   if (flecks_ < max_flecks_ && TeamOf(last_actor_) != TeamOf(p)) {
     actions.push_back(kFleckAction);
   }
-  // Higher contract. Jodler / Hermort need the matching hand.
+  // Higher contract, unless the player has already passed. Jodler / Hermort
+  // need the matching hand.
+  if (passed_[p]) return actions;
   for (int c = contract_ + 1; c < kNumContracts; ++c) {
     if (c == kJodler && !HoldsJodler(p)) continue;
     if (c == kHermort && !HoldsHermort(p)) continue;
@@ -336,6 +338,7 @@ void SchnapsState::ApplyBid(Action action) {
   const Player p = bidder_;
   if (action == kPassAction) {
     ++passes_in_row_;
+    passed_[p] = true;
   } else if (action == kFleckAction) {
     ++flecks_;
     last_actor_ = p;
