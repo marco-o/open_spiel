@@ -209,7 +209,9 @@ def _options(table: jax.Array, card) -> tuple[jax.Array, jax.Array]:
   return valid, sets
 
 
-def _remaining(s: GameState) -> tuple[jax.Array, jax.Array, jax.Array]:
+def _prefix_remaining(
+    valid: jax.Array, sets: jax.Array, chosen: jax.Array
+) -> tuple[jax.Array, jax.Array]:
   """The capture sets that still extend the chosen cards, and their next card.
 
   The chosen cards are the lowest cards of the set (they are picked in
@@ -217,20 +219,26 @@ def _remaining(s: GameState) -> tuple[jax.Array, jax.Array, jax.Array]:
   of its rest is below the highest chosen.
 
   Args:
-    s: A state choosing a capture.
+    valid: bool[33], the possible capture sets (`_options`).
+    sets: bool[33, 40], their cards.
+    chosen: bool[40], the cards chosen so far.
 
   Returns:
-    (remaining, sets, nxt): bool[33]; bool[33, 40], the sets; i32[33], the
-    lowest card of each set not chosen yet (40 when none).
+    (remaining, nxt): bool[33]; i32[33], the lowest card of each set not
+    chosen yet (40 when none).
   """
-  valid, sets = _options(s.table, jnp.maximum(s.pending, 0))
   ids = jnp.arange(NUM_CARDS)
-  holds_chosen = jnp.all(~s.chosen[None, :] | sets, axis=1)
-  rest = sets & ~s.chosen[None, :]
+  holds_chosen = jnp.all(~chosen[None, :] | sets, axis=1)
+  rest = sets & ~chosen[None, :]
   nxt = jnp.min(jnp.where(rest, ids[None, :], NUM_CARDS), axis=1)
-  top_chosen = jnp.max(jnp.where(s.chosen, ids, -1))
-  remaining = valid & holds_chosen & (nxt > top_chosen)
-  return remaining, sets, nxt
+  top_chosen = jnp.max(jnp.where(chosen, ids, -1))
+  return valid & holds_chosen & (nxt > top_chosen), nxt
+
+
+def _remaining(s: GameState) -> tuple[jax.Array, jax.Array]:
+  """`_prefix_remaining` of the capture being chosen in `s`."""
+  valid, sets = _options(s.table, jnp.maximum(s.pending, 0))
+  return _prefix_remaining(valid, sets, s.chosen)
 
 
 class ScoponeScientifico(game_lib.Game, interop.PyspielInterop):
@@ -338,44 +346,42 @@ class ScoponeScientifico(game_lib.Game, interop.PyspielInterop):
     return self._end_turn(s)
 
   def _advance(self, s: GameState) -> GameState:
-    """Applies forced choices; completes the capture when one set is left."""
+    """Applies forced choices; completes the capture when one set is left.
+
+    The capture sets are computed once; the loop only extends the chosen
+    prefix, and the capture is applied once at the end. A state with no
+    capture pending is returned unchanged.
+
+    Args:
+      s: The state.
+
+    Returns:
+      The state after the forced choices (and the capture, if complete).
+    """
+    valid, sets = _options(s.table, jnp.maximum(s.pending, 0))
+    chosen = s.chosen
+    done = jnp.asarray(False)
+    taken = jnp.zeros((NUM_CARDS,), jnp.bool_)
     for _ in range(_ADVANCE_STEPS):
-      remaining, sets, nxt = _remaining(s)
+      remaining, nxt = _prefix_remaining(valid, sets, chosen)
       count = remaining.sum()
-      unique_set = jnp.any(sets & remaining[:, None], axis=0)
       first_next = jnp.min(jnp.where(remaining, nxt, NUM_CARDS))
       same_next = jnp.all(~remaining | (nxt == first_next))
-      choosing = s.pending >= 0
-      taken = self._take(s, unique_set)
-      forced = s._replace(
-          chosen=s.chosen.at[jnp.minimum(first_next, NUM_CARDS - 1)].set(True)
+      unique = jnp.any(sets & remaining[:, None], axis=0)
+      taken = jnp.where(~done & (count == 1), unique, taken)
+      done = done | (count == 1)
+      forced = ~done & (count > 1) & same_next
+      chosen = jnp.where(
+          forced,
+          chosen.at[jnp.minimum(first_next, NUM_CARDS - 1)].set(True),
+          chosen,
       )
-      s = _where_tree(
-          choosing & (count == 1),
-          taken,
-          _where_tree(choosing & (count > 1) & same_next, forced, s),
-      )
-    return s
-
-  def _play_step(self, s: GameState, card) -> GameState:
-    """Plays `card` from the current seat's hand."""
-    s = s._replace(played=s.played.at[card].set(True), n_played=s.n_played + 1)
-    valid, _ = _options(s.table, card)
-    left = self._end_turn(
-        self._record_play(
-            s._replace(table=s.table.at[card].set(True)),
-            card,
-            jnp.zeros((NUM_CARDS,), jnp.bool_),
-        )
+    choosing = s.pending >= 0
+    return _where_tree(
+        choosing & done,
+        self._take(s, taken),
+        _where_tree(choosing, s._replace(chosen=chosen), s),
     )
-    capturing = self._advance(
-        s._replace(pending=card, chosen=jnp.zeros((NUM_CARDS,), jnp.bool_))
-    )
-    return _where_tree(valid.any(), capturing, left)
-
-  def _take_step(self, s: GameState, card) -> GameState:
-    """Chooses table card `card` for the pending capture."""
-    return self._advance(s._replace(chosen=s.chosen.at[card].set(True)))
 
   def apply_action(self, state: GameState, action: jax.Array) -> GameState:
     """Applies a chance outcome or the current player's action.
@@ -392,17 +398,28 @@ class ScoponeScientifico(game_lib.Game, interop.PyspielInterop):
     a = _i32(action)
     card = jnp.clip(a, 0, NUM_CARDS - 1)
     take = jnp.clip(a - FIRST_TAKE_ACTION, 0, NUM_CARDS - 1)
-    dealing = state.n_dealt < NUM_CARDS
-    choosing = state.pending >= 0
-    nxt = _where_tree(
-        dealing,
-        self._deal_step(state, card),
-        _where_tree(
-            choosing,
-            self._take_step(state, take),
-            self._play_step(state, card),
-        ),
+    no_cards = jnp.zeros((NUM_CARDS,), jnp.bool_)
+    # A card played: it stays on the table, or a capture starts.
+    played = state._replace(
+        played=state.played.at[card].set(True), n_played=state.n_played + 1
     )
+    valid, _ = _options(state.table, card)
+    left = self._end_turn(
+        self._record_play(
+            played._replace(table=state.table.at[card].set(True)),
+            card,
+            no_cards,
+        )
+    )
+    after_play = _where_tree(
+        valid.any(), played._replace(pending=card, chosen=no_cards), left
+    )
+    # A table card chosen for the pending capture.
+    after_take = state._replace(chosen=state.chosen.at[take].set(True))
+    choosing = state.pending >= 0
+    moved = self._advance(_where_tree(choosing, after_take, after_play))
+    dealing = state.n_dealt < NUM_CARDS
+    nxt = _where_tree(dealing, self._deal_step(state, card), moved)
     return _where_tree(self.is_terminal(state), state, nxt)
 
   # -- queries ------------------------------------------------------------
@@ -419,7 +436,7 @@ class ScoponeScientifico(game_lib.Game, interop.PyspielInterop):
     """
     undealt = state.owner < 0
     hand = (state.owner == state.current_player) & ~state.played
-    remaining, _, nxt = _remaining(state)
+    remaining, nxt = _remaining(state)
     nexts = jnp.any(
         jax.nn.one_hot(nxt, NUM_CARDS, dtype=jnp.bool_) & remaining[:, None],
         axis=0,
