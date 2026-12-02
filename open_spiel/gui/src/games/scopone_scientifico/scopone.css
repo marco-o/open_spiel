@@ -1,0 +1,182 @@
+/*
+  Copyright 2026 DeepMind Technologies Limited
+
+  Licensed under the Apache License, Version 2.0 (the "License");
+  you may not use this file except in compliance with the License.
+  You may obtain a copy of the License at
+
+       http://www.apache.org/licenses/LICENSE-2.0
+
+  Unless required by applicable law or agreed to in writing, software
+  distributed under the License is distributed on an "AS IS" BASIS,
+  WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+  See the License for the specific language governing permissions and
+  limitations under the License.
+*/
+
+/*
+  The scopone table: a felt with the four hands at the compass points, the
+  cards on the table in the middle and the piles in a corner.
+*/
+
+.scopone {
+  container-type: inline-size;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+
+.scopone-status {
+  margin: 0;
+  color: var(--color-text-secondary);
+  font-weight: 600;
+}
+
+.scopone-table {
+  display: grid;
+  grid-template-areas:
+    'info info info'
+    '. top .'
+    'left middle right'
+    '. bottom .';
+  grid-template-columns: minmax(0, 1fr) minmax(0, 2fr) minmax(0, 1fr);
+  gap: 12px;
+  align-items: center;
+  justify-items: center;
+  padding: 16px;
+  border: 1px solid var(--color-felt-border);
+  border-radius: var(--radius);
+  background: var(--color-felt);
+  color: var(--color-felt-text);
+}
+
+.scopone-table .card-row__label,
+.scopone-table .card-row__empty {
+  color: var(--color-felt-muted);
+}
+
+.scopone-seat {
+  padding: 4px 8px;
+  border: 2px solid var(--color-felt);
+  border-radius: var(--radius);
+}
+
+.scopone-seat[data-active='true'] {
+  border-color: var(--color-felt-text);
+}
+
+.scopone-seat[data-place='bottom'] {
+  grid-area: bottom;
+}
+
+.scopone-seat[data-place='left'] {
+  grid-area: left;
+}
+
+.scopone-seat[data-place='top'] {
+  grid-area: top;
+}
+
+.scopone-seat[data-place='right'] {
+  grid-area: right;
+}
+
+.scopone-seat[data-place='left']
+  .card-row__cards[data-fanned='true']
+  > .playing-card
+  + .playing-card,
+.scopone-seat[data-place='right']
+  .card-row__cards[data-fanned='true']
+  > .playing-card
+  + .playing-card {
+  margin-left: -40px;
+}
+
+.scopone-info {
+  display: flex;
+  flex-wrap: wrap;
+  grid-area: info;
+  gap: 4px 16px;
+  justify-self: stretch;
+  margin: 0;
+  padding: 8px;
+  border: 1px solid var(--felt-info-border);
+  border-radius: var(--radius);
+  background: var(--felt-info-fill);
+  font-size: 12px;
+}
+
+.scopone-info dt {
+  color: var(--color-felt-muted);
+}
+
+.scopone-info dd {
+  margin: 0;
+  font-weight: 600;
+}
+
+.scopone-info__item {
+  display: flex;
+  gap: 6px;
+  white-space: nowrap;
+}
+
+.scopone-table__middle {
+  display: flex;
+  flex-direction: column;
+  grid-area: middle;
+  gap: 8px;
+  align-items: center;
+  min-width: 0;
+}
+
+.scopone-capture {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
+.scopone-capture__text,
+.scopone-last {
+  margin: 0;
+  color: var(--color-felt-muted);
+  font-size: 12px;
+  text-align: center;
+}
+
+.scopone-last[data-scopa='true'] {
+  color: var(--color-felt-text);
+  font-weight: 700;
+}
+
+.scopone-moves {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.scopone-score {
+  border-collapse: collapse;
+  font-size: 13px;
+}
+
+.scopone-score th,
+.scopone-score td {
+  padding: 2px 12px;
+  border-bottom: 1px solid var(--color-border);
+  text-align: left;
+}
+
+@container (width < 520px) {
+  .scopone-table {
+    grid-template-areas:
+      'info'
+      'top'
+      'left'
+      'middle'
+      'right'
+      'bottom';
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
