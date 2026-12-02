@@ -359,8 +359,21 @@ py_library(
         ":othello",
         ":phantom_ttt",
         ":phantom_ttt_ir",
+        ":scopone_scientifico",
         ":tic_tac_toe",
         "//open_spiel/python/jax/games/gin_rummy",
+    ],
+)
+
+py_library(
+    name = "scopone_scientifico",
+    srcs = ["scopone_scientifico.py"],
+    strict_deps = True,
+    deps = [
+        ":game",
+        ":interop",
+        "@py_deps//jax",
+        "@py_deps//numpy",
     ],
 )
 
@@ -721,4 +734,21 @@ filegroup(
         "//open_spiel/python/jax/games/gin_rummy:all_files",
     ],
     visibility = ["//visibility:public"],
+)
+
+py_test(
+    name = "scopone_scientifico_test",
+    timeout = "long",
+    srcs = ["scopone_scientifico_test.py"],
+    data = ["//open_spiel/python/jax/games:all_files"],
+    deps = [
+        ":game",
+        ":openspiel_equivalence",
+        ":registry",
+        ":scopone_scientifico",
+        "//open_spiel/python/pybind11:pyspiel",
+        "@py_deps//absl/testing:absltest",
+        "@py_deps//jax",
+        "@py_deps//numpy",
+    ],
 )

@@ -121,6 +121,7 @@ OpenSpiel's default game or an error, never another game.
 | `othello` | `othello` | |
 | `phantom_ttt` | `phantom_ttt` | classical variant |
 | `phantom_ttt_ir` | `phantom_ttt_ir` | `gameversion` `classical` (default) or `abrupt` |
+| `scopone_scientifico` | `scopone_scientifico` | four players in two pairs, zero-sum; both OpenSpiel tensors; released OpenSpiel wheels (2.0.2 and earlier) do not have the game, so it is checked only against an OpenSpiel built from this repository |
 | `tic_tac_toe` | `tic_tac_toe` | |
 
 ## Testing
