@@ -616,6 +616,9 @@ BASE_MODEL = dict(depth=8, embed_dim_per_head_over8=6, n_head=8, ff_factor=4)
 #:     euchre_card_planes), 24 card moves then 7 special moves (pass, the four
 #:     suits, alone, with partner: envs.euchre's action ids 24..30);
 #:     14,530,561 params.
+#:   scopone_scientifico: over the scopone card planes [39, 80] (encoders.
+#:     scopone_scientifico_card_planes), 80 action tokens (40 plays, then 40
+#:     takes of a table card while a capture is chosen), no special moves.
 NAMED = {
     "hearts_card_move_transformer_bf16": card_move_transformer(
         **BASE_MODEL,
@@ -630,6 +633,14 @@ NAMED = {
         in_channels=64,
         n_card=24,
         n_special_action=7,
+        compute_dtype="bfloat16",
+        attention="auto",
+    ),
+    "scopone_scientifico_card_move_transformer_bf16": card_move_transformer(
+        **BASE_MODEL,
+        in_channels=39,
+        n_card=80,
+        n_special_action=0,
         compute_dtype="bfloat16",
         attention="auto",
     ),

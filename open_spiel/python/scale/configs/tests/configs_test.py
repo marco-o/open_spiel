@@ -44,6 +44,11 @@ SHIPPED = {
     "euchre_mmd_from_scratch": ("pg", "euchre"),
     "hearts_move_transformer_self_play": ("pg", "hearts"),
     "euchre_move_transformer_self_play": ("pg", "euchre"),
+    "scopone_scientifico_smoke": ("pg", "scopone_scientifico"),
+    "scopone_scientifico_move_transformer_self_play": (
+        "pg",
+        "scopone_scientifico",
+    ),
 }
 
 #: Shipped configs whose metadata records the rules get_config checked.

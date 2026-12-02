@@ -259,6 +259,35 @@ py_library(
 )
 
 py_library(
+    name = "scopone_scientifico_move_transformer_self_play",
+    srcs = ["scopone_scientifico_move_transformer_self_play.py"],
+    strict_deps = True,
+    deps = [
+        ":recipes",
+        "//open_spiel/python/scale/encoders:scopone_scientifico_card_planes",
+        "//open_spiel/python/scale/envs:scopone_scientifico",
+        "//open_spiel/python/scale/league:config_common",
+        "//open_spiel/python/scale/networks:card_move_transformer",
+        "//open_spiel/python/scale/networks:catalog",
+    ],
+)
+
+py_library(
+    name = "scopone_scientifico_smoke",
+    srcs = ["scopone_scientifico_smoke.py"],
+    strict_deps = True,
+    deps = [
+        "//open_spiel/python/scale/core:schedules",
+        "//open_spiel/python/scale/encoders:scopone_scientifico",
+        "//open_spiel/python/scale/envs:scopone_scientifico",
+        "//open_spiel/python/scale/league:config_common",
+        "//open_spiel/python/scale/learners:losses",
+        "//open_spiel/python/scale/learners:pg",
+        "//open_spiel/python/scale/networks:catalog",
+    ],
+)
+
+py_library(
     name = "tests_init",
     testonly = True,
     srcs = ["tests/__init__.py"],
@@ -439,4 +468,49 @@ filegroup(
         exclude = ["**/__pycache__/**"],
     ),
     visibility = ["//open_spiel/python/scale:__subpackages__"],
+)
+
+pytest_test(
+    name = "scopone_scientifico_move_transformer_self_play_test",
+    timeout = "long",
+    data = ["//open_spiel/python/scale:all_files"],
+    tags = [
+        "manual",
+    ],
+    tests = ["tests/scopone_scientifico_move_transformer_self_play_test.py"],
+    deps = [
+        ":scopone_scientifico_move_transformer_self_play",
+        "//open_spiel/python/scale:deps",
+        "//open_spiel/python/scale:registered",
+        "//open_spiel/python/scale:tests_conftest",
+        "//open_spiel/python/scale:train_lib",
+        "//open_spiel/python/scale/core:arena",
+        "//open_spiel/python/scale/encoders:scopone_scientifico_card_planes",
+        "//open_spiel/python/scale/league:config_common",
+        "//open_spiel/python/scale/learners:pg",
+        "//open_spiel/python/scale/networks:card_move_transformer",
+        "//open_spiel/python/scale/networks:catalog",
+        "@py_deps//jax",
+        "@py_deps//numpy",
+    ],
+)
+
+pytest_test(
+    name = "scopone_scientifico_smoke_test",
+    timeout = "long",
+    data = ["//open_spiel/python/scale:all_files"],
+    tags = [
+        "manual",
+    ],
+    tests = ["tests/scopone_scientifico_smoke_test.py"],
+    deps = [
+        ":scopone_scientifico_smoke",
+        "//open_spiel/python/scale:deps",
+        "//open_spiel/python/scale:registered",
+        "//open_spiel/python/scale:tests_conftest",
+        "//open_spiel/python/scale:train_lib",
+        "//open_spiel/python/scale/core:sides",
+        "//open_spiel/python/scale/league:config_common",
+        "@py_deps//numpy",
+    ],
 )
