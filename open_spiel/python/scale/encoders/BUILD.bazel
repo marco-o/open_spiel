@@ -272,6 +272,30 @@ py_library(
 )
 
 py_library(
+    name = "scopone_scientifico",
+    srcs = ["scopone_scientifico.py"],
+    strict_deps = True,
+    deps = [
+        ":registry",
+        "//open_spiel/python/jax/games:scopone_scientifico",
+        "//open_spiel/python/scale/envs:scopone_scientifico",
+        "@py_deps//jax",
+    ],
+)
+
+py_library(
+    name = "scopone_scientifico_card_planes",
+    srcs = ["scopone_scientifico_card_planes.py"],
+    strict_deps = True,
+    deps = [
+        ":registry",
+        "//open_spiel/python/jax/games:scopone_scientifico",
+        "//open_spiel/python/scale/envs:scopone_scientifico",
+        "@py_deps//jax",
+    ],
+)
+
+py_library(
     name = "tic_tac_toe",
     srcs = ["tic_tac_toe.py"],
     strict_deps = True,
@@ -522,6 +546,27 @@ pytest_test(
         "//open_spiel/python/scale/envs/connect_four",
         "//open_spiel/python/scale/envs/leduc",
         "//open_spiel/python/scale/testing:check_env",
+        "@py_deps//jax",
+        "@py_deps//numpy",
+    ],
+)
+
+pytest_test(
+    name = "scopone_scientifico_encoders_test",
+    timeout = "long",
+    data = ["//open_spiel/python/scale:all_files"],
+    tags = [
+        "manual",
+    ],
+    tests = ["tests/scopone_scientifico_encoders_test.py"],
+    deps = [
+        ":registry",
+        ":scopone_scientifico",
+        ":scopone_scientifico_card_planes",
+        "//open_spiel/python/scale:deps",
+        "//open_spiel/python/scale:registered",
+        "//open_spiel/python/scale:tests_conftest",
+        "//open_spiel/python/scale/envs:scopone_scientifico",
         "@py_deps//jax",
         "@py_deps//numpy",
     ],
