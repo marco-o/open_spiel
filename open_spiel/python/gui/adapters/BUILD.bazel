@@ -19,6 +19,7 @@ pytype_strict_library(
         ":hearts_adapter",
         ":kuhn_poker_adapter",
         ":leduc_poker_adapter",
+        ":scopone_scientifico_adapter",
         ":tic_tac_toe_adapter",
         "//open_spiel/python/gui:adapter",
     ],
@@ -112,6 +113,16 @@ pytype_strict_library(
     deps = [
         "//open_spiel/python/gui:adapter",
         "//open_spiel/python/gui:contract",
+    ],
+)
+
+pytype_strict_library(
+    name = "scopone_scientifico_adapter",
+    srcs = ["scopone_scientifico_adapter.py"],
+    deps = [
+        "//open_spiel/python/gui:adapter",
+        "//open_spiel/python/gui:contract",
+        "//open_spiel/python/pybind11:pyspiel",
     ],
 )
 
@@ -234,6 +245,17 @@ pytype_strict_contrib_test(
     deps = [
         ":leduc_poker_adapter",
         ":poker_table",
+        "//open_spiel/python/gui:adapter",
+        "//open_spiel/python/pybind11:pyspiel",
+        "@py_deps//absl/testing:absltest",
+    ],
+)
+
+pytype_strict_contrib_test(
+    name = "scopone_scientifico_adapter_test",
+    srcs = ["scopone_scientifico_adapter_test.py"],
+    deps = [
+        ":scopone_scientifico_adapter",
         "//open_spiel/python/gui:adapter",
         "//open_spiel/python/pybind11:pyspiel",
         "@py_deps//absl/testing:absltest",

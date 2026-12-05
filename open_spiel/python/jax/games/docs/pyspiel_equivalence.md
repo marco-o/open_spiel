@@ -22,6 +22,11 @@ reference implementation. Coverage, by game:
   defaults and every combination of its two parameters) through
   `run_playouts`, every field but the observation tensor (OpenSpiel's euchre
   has none), when the installed pyspiel is that build, and skips otherwise;
+- scopone_scientifico: not checked against released OpenSpiel
+  (`NEEDS_REFERENCE_BUILD`), which has no such game;
+  `scopone_scientifico_test.py` runs `run_playouts` at the defaults (it has
+  no parameters), every field including both tensors, when the installed
+  pyspiel has the game, and skips otherwise;
 - gin_rummy: not checked against released OpenSpiel (`NEEDS_REFERENCE_BUILD`
   in the test says why); `run_playouts` with a loader for an OpenSpiel build
   that has the same rules checks it.

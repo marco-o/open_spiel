@@ -32,4 +32,7 @@ with `league.config_common.register_config_package` add more names.
   hearts_mmd_from_scratch  hearts MMD from scratch against its own snapshots
   euchre_smoke         euchre partnership league smoke (learner pair v pool)
   euchre_mmd_from_scratch  euchre MMD from scratch against its own snapshots
+  scopone_scientifico_smoke  scopone partnership league smoke (pair v pool)
+  scopone_scientifico_move_transformer_self_play  scopone move transformer
+      self-play on all four seats
 """

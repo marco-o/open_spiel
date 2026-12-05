@@ -1251,6 +1251,16 @@ BUILTIN = (
             game_check=_euchre_game_check,
         ),
     ),
+    # Scopone scientifico: two pairs (envs.scopone_scientifico), OpenSpiel's
+    # scopone_scientifico; it has no parameters, and a pyspiel history is the
+    # env's raw history (same chance and action ids). Served by a pyspiel
+    # that has the game (released OpenSpiel has none). Its rules identity is
+    # declared by the env.
+    GameSpec(
+        "scopone_scientifico",
+        f"{_ENVS}.scopone_scientifico:ScoponeScientificoEnv",
+        serving=_served({}),
+    ),
     # N-player test games, self-contained JAX (no game package); not served.
     # Kuhn poker with `players` seats (OpenSpiel's kuhn_poker(players=N)),
     # 2..10; its own name, so it never shares artifacts with kuhn_poker.

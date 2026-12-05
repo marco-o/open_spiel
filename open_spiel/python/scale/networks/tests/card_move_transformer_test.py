@@ -77,6 +77,19 @@ def test_euchre_network_shapes_and_size():
   assert params["params"]["torso"]["positional_encoding"].shape == (34, 384)
 
 
+def test_scopone_network_shapes():
+  """80 action tokens (40 plays, 40 takes), no special-action tokens."""
+  net = actor_critic.build_network(
+      catalog.get("scopone_scientifico_card_move_transformer_bf16"), 80
+  )
+  x = jax.random.normal(jax.random.key(0), (2, 39, 80), jnp.float32)
+  params = net.init(jax.random.key(1), x)
+  out = net.apply(params, x)
+  assert out["logits"].shape == (2, 80) and out["value"].shape == (2,)
+  assert np.isfinite(np.asarray(out["logits"])).all()
+  assert params["params"]["torso"]["positional_encoding"].shape == (83, 384)
+
+
 def test_hearts_network_exact_size():
   net = actor_critic.build_network(
       catalog.get("hearts_card_move_transformer_bf16"), 52

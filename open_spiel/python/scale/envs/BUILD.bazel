@@ -344,11 +344,25 @@ py_library(
         ":hearts",
         ":lines_of_action",
         ":nplayer_matrix",
+        ":scopone_scientifico",
         ":stub",
         "//open_spiel/python/scale:deps",
         "//open_spiel/python/scale:registry",
         "//open_spiel/python/scale/core:sequence",
         "@py_deps//absl/logging",
+    ],
+)
+
+py_library(
+    name = "scopone_scientifico",
+    srcs = ["scopone_scientifico.py"],
+    strict_deps = True,
+    deps = [
+        ":jax_game_env",
+        "//open_spiel/python/jax/games:scopone_scientifico",
+        "//open_spiel/python/scale/core:sides",
+        "@py_deps//jax",
+        "@py_deps//numpy",
     ],
 )
 
@@ -1171,6 +1185,26 @@ pytest_test(
         "//open_spiel/python/scale/league:config_common",
         "//open_spiel/python/scale/league:slot_factories",
         "//open_spiel/python/scale/serve:games",
+    ],
+)
+
+pytest_test(
+    name = "scopone_scientifico_test",
+    timeout = "long",
+    data = ["//open_spiel/python/scale:all_files"],
+    tags = [
+        "manual",
+    ],
+    tests = ["tests/scopone_scientifico_test.py"],
+    deps = [
+        ":registry",
+        ":scopone_scientifico",
+        "//open_spiel/python/scale:registered",
+        "//open_spiel/python/scale:tests_conftest",
+        "//open_spiel/python/scale/core:sides",
+        "//open_spiel/python/scale/testing:check_env",
+        "@py_deps//jax",
+        "@py_deps//numpy",
     ],
 )
 

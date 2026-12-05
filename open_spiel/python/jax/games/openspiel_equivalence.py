@@ -295,6 +295,11 @@ NEEDS_REFERENCE_BUILD = {
         "with run_playouts when the installed pyspiel is the corrected build "
         "and skips otherwise"
     ),
+    "scopone_scientifico": (
+        "released OpenSpiel (2.0.2 and earlier) has no scopone_scientifico; "
+        "scopone_scientifico_test checks it with run_playouts when the "
+        "installed pyspiel has the game and skips otherwise"
+    ),
 }
 
 # Euchre at OpenSpiel's defaults, then every non-default parameter, for an
