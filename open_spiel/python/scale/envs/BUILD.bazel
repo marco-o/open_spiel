@@ -354,6 +354,21 @@ py_library(
 )
 
 py_library(
+    name = "scopone_scientifico_greedy",
+    srcs = ["scopone_scientifico_greedy.py"],
+    strict_deps = True,
+    deps = [
+        "//open_spiel/python/jax/games:scopone_scientifico",
+        "//open_spiel/python/scale/core:sequence",
+        "//open_spiel/python/scale/eval:match",
+        "//open_spiel/python/scale/eval:registry",
+        "//open_spiel/python/scale/policies:fixed_action",
+        "//open_spiel/python/scale/policies:registry",
+        "@py_deps//jax",
+    ],
+)
+
+py_library(
     name = "scopone_scientifico",
     srcs = ["scopone_scientifico.py"],
     strict_deps = True,
@@ -1203,6 +1218,28 @@ pytest_test(
         "//open_spiel/python/scale:tests_conftest",
         "//open_spiel/python/scale/core:sides",
         "//open_spiel/python/scale/testing:check_env",
+        "@py_deps//jax",
+        "@py_deps//numpy",
+    ],
+)
+
+pytest_test(
+    name = "scopone_scientifico_greedy_test",
+    timeout = "long",
+    data = ["//open_spiel/python/scale:all_files"],
+    tests = ["tests/scopone_scientifico_greedy_test.py"],
+    deps = [
+        ":registry",
+        ":scopone_scientifico",
+        ":scopone_scientifico_greedy",
+        "//open_spiel/python/scale:deps",
+        "//open_spiel/python/scale:registered",
+        "//open_spiel/python/scale:tests_conftest",
+        "//open_spiel/python/scale/core:sequence",
+        "//open_spiel/python/scale/eval:match",
+        "//open_spiel/python/scale/eval:registry",
+        "//open_spiel/python/scale/league:config_common",
+        "//open_spiel/python/scale/policies:uniform",
         "@py_deps//jax",
         "@py_deps//numpy",
     ],

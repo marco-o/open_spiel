@@ -81,6 +81,7 @@ The named configs (`configs/`; train one with
 | `hearts_move_transformer_self_play` | four-seat self-play on hearts with the card move transformer and the `ppo_magnet` loss ("Train and play hearts and euchre" below) |
 | `euchre_move_transformer_self_play` | the same recipe on euchre |
 | `scopone_scientifico_small_cpu` | a small scopone scientifico move transformer that trains on a 4-core CPU in about 20 minutes; a benchmark (fixed seeds, scored against uniform-random players) |
+| `scopone_scientifico_medium` | the middle size between that benchmark and the full scopone run (4 layers, width 128), scored against uniform-random and greedy players |
 | `ppo_tic_tac_toe` | PPO against a uniform-random seat on tic-tac-toe |
 | `az_connect_four` | AlphaZero on Connect Four |
 | `bc_connect_four` | behaviour cloning of a scripted Connect Four player |

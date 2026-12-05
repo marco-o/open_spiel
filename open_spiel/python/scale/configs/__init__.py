@@ -37,4 +37,6 @@ with `league.config_common.register_config_package` add more names.
       self-play on all four seats
   scopone_scientifico_small_cpu  a small scopone move transformer that trains
       on a CPU in minutes (a benchmark run)
+  scopone_scientifico_medium  a 4-layer d128 scopone move transformer, scored
+      against uniform and greedy pairs (hours on a CPU)
 """
