@@ -55,7 +55,7 @@ Settings (the full recipe's in brackets):
 
 Reference run (4 CPU cores, 15 GB, jax 0.12.0.1): 17 minutes in all, about
 13 s an update (10 learning, 3.5 rollout) and 18 s an eval.
-Two runs gave the same numbers update for update.
+A second run, of 30 updates, gave the same numbers through update 30.
 eval/vs_uniform/mean (se) by update:
 
   0: -2.03 (0.18)   10: +8.22 (0.24)   20: +8.05 (0.20)   30: +8.09 (0.20)
