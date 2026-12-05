@@ -95,6 +95,7 @@ py_library(
         "//open_spiel/python/scale/configs:psro_connect_four",
         "//open_spiel/python/scale/configs:recipes",
         "//open_spiel/python/scale/configs:scopone_scientifico_move_transformer_self_play",
+        "//open_spiel/python/scale/configs:scopone_scientifico_small_cpu",
         "//open_spiel/python/scale/configs:scopone_scientifico_smoke",
         "//open_spiel/python/scale/core",
         "//open_spiel/python/scale/core:advantages",

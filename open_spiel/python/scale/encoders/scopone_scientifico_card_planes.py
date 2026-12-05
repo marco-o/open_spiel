@@ -196,3 +196,54 @@ CARD_PLANES_ENCODER = registry.register(
         reference="",
     )
 )
+
+
+#: The capture-feature variant (configs.scopone_scientifico_small_cpu): the
+#: card planes above plus, per card (both columns), its rank one-hot and two
+#: facts of playing it now onto the table: whether it takes any card and
+#: whether some capture of it clears the table (a scopa). Both follow from the
+#: table and the card alone, so the variant encodes nothing the seat may not
+#: know; they spare a small network learning rank equality and capture sums.
+CAPTURE_NAME = "scopone_scientifico_card_planes_capture"
+CAPTURE_PLANES = tuple(f"rank{r}" for r in range(1, N_RANK + 1)) + (
+    "captures",
+    "sweeps",
+)
+N_CAPTURE_CHANNEL = N_CHANNEL + len(CAPTURE_PLANES)
+
+
+def capture_planes(info) -> jax.Array:
+  """card_planes plus CAPTURE_PLANES: f32[N_CAPTURE_CHANNEL, 80].
+
+  Args:
+    info: one seat's InfoState (envs.scopone_scientifico).
+
+  Returns:
+    f32[N_CAPTURE_CHANNEL, 80].
+  """
+  ids = jnp.arange(N_CARD)
+  rank = ids % N_RANK + 1
+  table = jnp.asarray(info["table"])
+  # pylint: disable-next=protected-access
+  valid, sets = jax.vmap(lambda c: game._options(table, c))(ids)
+  sweeps = jnp.any(valid & jnp.all(sets == table[None, None, :], axis=-1), -1)
+  extra = jnp.concatenate([
+      (rank[None, :] == jnp.arange(1, N_RANK + 1)[:, None]).astype(F32),
+      jnp.stack([valid.any(axis=-1), sweeps & table.any()]).astype(F32),
+  ])
+  extra = jnp.concatenate([extra, extra], axis=1)
+  out = jnp.concatenate([card_planes(info), extra])
+  assert out.shape == (N_CAPTURE_CHANNEL, N_TOKEN)
+  return out
+
+
+CAPTURE_PLANES_ENCODER = registry.register(
+    registry.Encoder(
+        name=CAPTURE_NAME,
+        game=scopone_scientifico.ScoponeScientificoEnv.name,
+        shape=(N_CAPTURE_CHANNEL, N_TOKEN),
+        dtype=F32,
+        fn=capture_planes,
+        reference="",
+    )
+)
