@@ -82,6 +82,16 @@
   grid-area: right;
 }
 
+/*
+  The side hands fan downwards, as at a real table, so they fit a side
+  column one card wide; each card shows its corner index, rank and suit.
+*/
+.scopone-seat[data-place='left'] .card-row__cards[data-fanned='true'],
+.scopone-seat[data-place='right'] .card-row__cards[data-fanned='true'] {
+  flex-direction: column;
+  align-items: center;
+}
+
 .scopone-seat[data-place='left']
   .card-row__cards[data-fanned='true']
   > .playing-card
@@ -90,7 +100,8 @@
   .card-row__cards[data-fanned='true']
   > .playing-card
   + .playing-card {
-  margin-left: -40px;
+  margin-top: -45px;
+  margin-left: 0;
 }
 
 .scopone-info {
