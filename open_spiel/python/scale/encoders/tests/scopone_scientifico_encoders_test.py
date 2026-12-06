@@ -160,6 +160,36 @@ def test_card_planes_by_hand(env):
   )
 
 
+def test_capture_planes(env):
+  """The capture variant: the card planes, then rank, captures and sweeps."""
+  cap = jax.jit(lambda s, q: planes_lib.capture_planes(env.info_state(s, q)))
+  base = planes_lib.N_CHANNEL
+  for i, s in enumerate(_hands(env, 2, seed=21)[::5]):
+    q = int(env.actor(s)) if int(env.actor(s)) >= 0 else 0
+    x = np.asarray(cap(s, q))
+    assert x.shape == (planes_lib.N_CAPTURE_CHANNEL, 80)
+    np.testing.assert_allclose(
+        x[:base],
+        np.asarray(planes_lib.card_planes(env.info_state(s, q))),
+        atol=1e-6,
+    )
+    np.testing.assert_array_equal(x[base:, :40], x[base:, 40:])
+    rank = np.arange(40) % 10
+    np.testing.assert_array_equal(x[base : base + 10, :40].argmax(0), rank)
+    hidden = scopone.hide_hidden_cards(env, s, q, jax.random.key(i))
+    np.testing.assert_array_equal(x, np.asarray(cap(hidden, q)))
+  # By hand: an asso (card 0) and a tre (card 12) on the table.
+  info = {k: np.asarray(v) for k, v in scopone.info_template().items()}
+  table = np.zeros(40, bool)
+  table[[0, 12]] = True
+  info.update(table=table, seat=np.int8(0), to_move=np.int8(0))
+  info["pending"] = np.int8(-1)
+  x = np.asarray(planes_lib.capture_planes(info))
+  # Ranks 1 and 3 take their match, 4 takes both (a scopa); the rest none.
+  assert np.flatnonzero(x[base + 10, :10]).tolist() == [0, 2, 3]
+  assert np.flatnonzero(x[base + 11, :10]).tolist() == [3]
+
+
 if __name__ == "__main__":
   sys.exit(
       pytest.main(

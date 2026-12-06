@@ -49,6 +49,8 @@ SHIPPED = {
         "pg",
         "scopone_scientifico",
     ),
+    "scopone_scientifico_small_cpu": ("pg", "scopone_scientifico"),
+    "scopone_scientifico_medium": ("pg", "scopone_scientifico"),
 }
 
 #: Shipped configs whose metadata records the rules get_config checked.

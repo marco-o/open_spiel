@@ -92,6 +92,10 @@ LAZY = {
         "scopone_scientifico_card_planes",
     )
 }
+#: Encoders registered by another encoder's module.
+LAZY["scopone_scientifico_card_planes_capture"] = LAZY[
+    "scopone_scientifico_card_planes"
+]
 OPTIONAL_DEPS = (deps.GAMES_PACKAGE, deps.PYSPIEL)
 
 

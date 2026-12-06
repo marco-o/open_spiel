@@ -1259,6 +1259,8 @@ BUILTIN = (
     GameSpec(
         "scopone_scientifico",
         f"{_ENVS}.scopone_scientifico:ScoponeScientificoEnv",
+        extras=(f"{_ENVS}.scopone_scientifico_greedy",),
+        reference_evals=("scopone_scientifico.greedy",),
         serving=_served({}),
     ),
     # N-player test games, self-contained JAX (no game package); not served.

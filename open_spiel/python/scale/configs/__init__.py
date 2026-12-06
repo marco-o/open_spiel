@@ -35,4 +35,8 @@ with `league.config_common.register_config_package` add more names.
   scopone_scientifico_smoke  scopone partnership league smoke (pair v pool)
   scopone_scientifico_move_transformer_self_play  scopone move transformer
       self-play on all four seats
+  scopone_scientifico_small_cpu  a small scopone move transformer that trains
+      on a CPU in minutes (a benchmark run)
+  scopone_scientifico_medium  a 4-layer d128 scopone move transformer, scored
+      against uniform and greedy pairs (hours on a CPU)
 """
