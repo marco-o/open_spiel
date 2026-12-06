@@ -42,6 +42,18 @@ Settings (small_cpu's in parentheses, the full recipe's in brackets):
     Each is the learner pair's points minus the other pair's per hand.
   * seed: SEED 1.
 
+Reference run (4 CPU cores, 15 GB, jax 0.12.0.1): 6 h 2 min in all, about
+102 s an update (77 learning, 24 rollout) and 2 to 3 minutes for the two
+evals; 512 tables took about 245 s an update. Points a hand (se about 0.2):
+
+  update          0     25     50     75    100    125    150    175    200
+  vs greedy    -9.05  +3.18  +3.47  +3.07  +4.04  +5.39  +4.96  +4.86  +4.96
+  vs uniform   -0.85  +8.55  +7.89  +7.87  +8.24  +8.55  +8.49  +8.68  +8.50
+
+The greedy pair itself scores +8.65 against uniform pairs, and
+configs.scopone_scientifico_small_cpu's last checkpoint (update 60) +2.90
+against greedy pairs.
+
 Every in-run number is TRACKING tier.
 """
 
